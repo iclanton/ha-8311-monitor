@@ -1,3 +1,5 @@
+<img src="custom_components/monitor_8311/brand/icon.svg" alt="8311 Monitor icon" width="96" align="right">
+
 # 8311 Monitor
 
 A read-only Home Assistant custom integration for ONTs running
