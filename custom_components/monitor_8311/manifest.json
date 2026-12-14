@@ -1,0 +1,13 @@
+{
+  "domain": "monitor_8311",
+  "name": "8311 Monitor",
+  "codeowners": ["@iclanton"],
+  "config_flow": true,
+  "dependencies": ["persistent_notification"],
+  "documentation": "https://github.com/iclanton/ha-8311-monitor",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/iclanton/ha-8311-monitor/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

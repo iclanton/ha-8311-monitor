@@ -1,0 +1,89 @@
+{
+  "title": "8311 Monitor",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to an 8311 ONT",
+        "description": "Requires 8311 firmware 2.8.2 or newer and network access to the ONT. Enter its HTTP(S) address without a path. Disable certificate verification only for a trusted local ONT with a self-signed certificate. No SSH, credentials, or MQTT are used.",
+        "data": {"url": "ONT address", "verify_ssl": "Verify TLS certificate"}
+      },
+      "reconfigure": {
+        "title": "Change ONT connection",
+        "data": {"url": "ONT address", "verify_ssl": "Verify TLS certificate"}
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect. Check the address, routing, and TLS certificate setting.",
+      "invalid_metrics": "The endpoint did not return valid 8311 metrics. Check that the ONT runs firmware 2.8.2 or newer.",
+      "invalid_url": "Enter an HTTP(S) address without credentials, a path, query parameters, or a fragment."
+    },
+    "abort": {"already_configured": "This ONT address is already configured."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Monitoring and temperature warnings",
+        "description": "Warning limits are in Celsius and do not control the fan or shut down the ONT. CPU warnings consider either CPU. Warnings clear 3°C below the limit. Detection can take up to one polling interval; defaults favor low history volume. Notifications appear in Home Assistant, not as phone push messages.",
+        "data": {
+          "poll_interval": "Polling interval (seconds)",
+          "cpu_warning_temperature": "CPU warning temperature (°C)",
+          "optics_warning_temperature": "Optics warning temperature (°C)",
+          "temperature_notifications": "Create persistent temperature notifications"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu1_temperature": {"name": "CPU 1 temperature"},
+      "cpu2_temperature": {"name": "CPU 2 temperature"},
+      "optics_temperature": {"name": "Optics temperature"},
+      "voltage": {"name": "Module voltage"},
+      "rx_power": {"name": "RX optical power"},
+      "tx_power": {"name": "TX optical power"},
+      "tx_bias": {"name": "TX bias current"},
+      "pon_state": {
+        "name": "PON state",
+        "state": {
+          "power_up": "O0: Powering up",
+          "initial": "O1: Initializing",
+          "off_sync": "O1.1: Not synchronized",
+          "profile_learning": "O1.2: Learning profile",
+          "standby": "O2: Standby",
+          "serial_number": "O2/O3: Serial number exchange",
+          "ranging": "O4: Ranging",
+          "operational": "O5: Operational",
+          "associated": "O5.1: Operational (associated)",
+          "pending": "O5.2: Pending",
+          "intermittent_signal_loss": "O6: Intermittent signal loss",
+          "emergency_stop": "O7: Emergency stop",
+          "emergency_stop_off_sync": "O7.1: Emergency stop, not synchronized",
+          "emergency_stop_in_sync": "O7.2: Emergency stop, synchronized",
+          "downstream_tuning_off_sync": "O8.1: Downstream tuning, not synchronized",
+          "downstream_tuning_profile_learning": "O8.2: Downstream tuning, learning profile",
+          "upstream_tuning": "O9: Upstream tuning",
+          "unrecognized": "Unrecognized state"
+        }
+      }
+    },
+    "binary_sensor": {
+      "pon_link": {"name": "PON link"},
+      "cpu_over_temperature": {"name": "CPU temperature warning"},
+      "optics_over_temperature": {"name": "Optics temperature warning"}
+    },
+    "number": {
+      "cpu_warning_temperature": {"name": "CPU warning temperature"},
+      "optics_warning_temperature": {"name": "Optics warning temperature"}
+    }
+  },
+  "issues": {
+    "cpu_warning_temperature": {
+      "title": "{name}: high CPU temperature",
+      "description": "A CPU temperature reached {temperature}°C (warning limit {limit}°C). Check cooling and airflow. This is a monitoring warning, not a hardware shutdown limit."
+    },
+    "optics_warning_temperature": {
+      "title": "{name}: high optics temperature",
+      "description": "The optics temperature reached {temperature}°C (warning limit {limit}°C). Check cooling and airflow. This is a monitoring warning, not a hardware shutdown limit."
+    }
+  }
+}

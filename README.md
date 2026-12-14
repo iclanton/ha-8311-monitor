@@ -1,0 +1,114 @@
+# 8311 Monitor
+
+A read-only Home Assistant custom integration for ONTs running
+[8311 community firmware](https://github.com/djGrrr/8311-was-110-firmware-builder),
+including the WAS-110. All entities belong to one device, configurable from the UI.
+No SSH, credentials, MQTT broker, or separate add-on is required.
+
+## Requirements
+
+- 8311 firmware **2.8.2 or newer**.
+- Home Assistant 2026.10.4 or newer with network access to the ONT's management address.
+- A trusted management network. The firmware metrics endpoint is unauthenticated;
+  do not expose it to the internet.
+
+## Installation
+
+### HACS
+
+1. In HACS, open the menu and select **Custom repositories**.
+2. Add `https://github.com/iclanton/ha-8311-monitor` with type **Integration**.
+3. Download **8311 Monitor** and restart Home Assistant.
+
+### Manual
+
+Copy [custom_components/monitor_8311](custom_components/monitor_8311) into your
+Home Assistant `config/custom_components/` directory, then restart.
+
+## Configuration
+
+Under **Settings > Devices & services > Add integration**, select **8311 Monitor**.
+Enter the ONT address, such as `https://192.168.11.1`. TLS verification is enabled
+by default; explicitly disable it for a trusted local device with a self-signed
+certificate. The integration does not install firmware, change PON provisioning,
+control cooling, or reboot the ONT.
+
+Assign the device to an area from its device page. If its network address changes,
+use **Reconfigure** to update the connection without recreating the device.
+
+## Device entities
+
+Enabled by default:
+
+- CPU 1, CPU 2, and optics temperatures, in Celsius, rounded to 0.1 degree.
+- PON link connectivity.
+- CPU and optics high-temperature problem indicators.
+- Editable CPU and optics warning-temperature settings.
+
+Disabled by default to avoid unnecessary history: module voltage, RX/TX optical
+power, TX bias current, and PON state. Enable these on the device page if needed.
+
+## Temperature warnings
+
+**Configure** changes polling, limits, and optional Home Assistant persistent
+notifications. Limits can also be edited using the device's number entities.
+
+| Setting                  | Default                                                |
+| ------------------------ | ------------------------------------------------------ |
+| Poll interval            | 600 seconds (10 minutes), configurable from 30 to 3600 |
+| CPU warning, either CPU  | 65 C                                                   |
+| Optics warning           | 55 C                                                   |
+| Clear warning            | 3 C below the configured limit                         |
+| Persistent notifications | Off; opt in per device                                 |
+
+These are conservative monitoring defaults, **not manufacturer-certified
+maximums or hardware temperature caps**. A temperature reaching its limit raises
+a warning. It clears after cooling by 3 C. A persistent notification is generated
+once per warning episode and dismissed on recovery or when notifications are
+disabled. A connection failure makes monitoring entities unavailable and does
+not falsely clear a pending heat warning. Number settings remain editable offline.
+Limits persist across restarts.
+
+Notifications use Home Assistant's configured language. They are local persistent
+notifications, not phone push messages. The integration does not change fan speed
+or shut down the ONT. Detection can take an entire polling interval; monitoring
+cannot replace hardware thermal protection.
+
+## History and migration
+
+View temperature trends in Home Assistant's **History** panel. Temperature
+history and long-term statistics are supported. The default 10-minute polling
+interval and 0.1-degree resolution help limit history growth.
+
+The integration **does not change your history retention settings**. Warning
+indicators, settings, and enabled diagnostics can also be recorded. To keep
+diagnostics live without storing their history, merge their actual entity IDs
+into your existing `recorder.exclude.entities` list:
+
+```yaml
+recorder:
+  exclude:
+    entities:
+      - sensor.my_ont_module_voltage
+      - sensor.my_ont_rx_optical_power
+      - sensor.my_ont_tx_optical_power
+      - sensor.my_ont_tx_bias_current
+      - sensor.my_ont_pon_state
+```
+
+Do not replace an existing recorder configuration wholesale. Increasing the chart
+window does not increase polling or stored measurements.
+
+When replacing YAML REST sensors:
+
+1. Back up your YAML and existing entity IDs, names, area assignments, and options.
+2. Remove only the old endpoint's REST configuration and restart Home Assistant.
+3. Remove the now-unloaded old registry entries after recording their IDs.
+4. Configure this integration, then rename the replacement entities to their old
+   entity IDs. Reapply Celsius options and area assignments where needed.
+5. Preserve existing recorder exclusions. Retaining entity IDs keeps recorded
+   history and automations associated with those IDs.
+
+## License
+
+Copyright (c) 2026 Ian Clanton-Thuon. Licensed under the [MIT License](LICENSE).

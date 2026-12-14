@@ -1,0 +1,34 @@
+[project]
+name = "ha-8311-monitor"
+version = "0.1.0"
+description = "Read-only Home Assistant monitoring for ONTs running 8311 firmware"
+requires-python = ">=3.14"
+license = "MIT"
+
+[project.optional-dependencies]
+test = [
+  "pytest-homeassistant-custom-component==0.13.375",
+  "ruff==0.14.10",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.setuptools]
+packages = []
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["CPY001", "E", "F", "I", "UP"]
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.flake8-copyright]
+author = "Ian Clanton-Thuon"
+notice-rgx = '\A# Copyright \(c\) \d{4}(?:-\d{4})? '
+min-file-size = 0
