@@ -10,6 +10,7 @@ from aiohttp import ClientConnectionError
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.monitor_8311.const import (
     CONF_NOTIFICATIONS,
@@ -163,6 +164,56 @@ async def test_edit_limit_persists_without_extra_poll(hass, config_entry, aiocli
     await hass.async_block_till_done()
     assert config_entry.options[CPU_LIMIT] == 50
     assert float(hass.states.get(number_id).state) == 50
+
+
+@pytest.mark.parametrize("existing_entities", [False, True])
+async def test_warning_limits_default_to_celsius_with_fahrenheit_system(
+    hass, config_entry, aioclient_mock, metrics, existing_entities
+):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    config_entry.add_to_hass(hass)
+    if existing_entities:
+        for key in (CPU_LIMIT, OPTICS_LIMIT):
+            er.async_get(hass).async_get_or_create(
+                "number", DOMAIN, f"{config_entry.entry_id}_{key}", config_entry=config_entry
+            )
+
+    await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    for key, expected in ((CPU_LIMIT, 65), (OPTICS_LIMIT, 55)):
+        number_id = entity_id(hass, config_entry, key, "number")
+        state = hass.states.get(number_id)
+        assert state.attributes["unit_of_measurement"] == "°C"
+        assert (state.attributes["min"], state.attributes["max"]) == (20, 100)
+        assert float(state.state) == expected
+
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": number_id, "value": 60}, blocking=True
+        )
+        await hass.async_block_till_done()
+        assert config_entry.options[key] == 60
+
+    assert hass.config.units.temperature_unit == "°F"
+
+
+async def test_explicit_warning_unit_preference_survives_reload(
+    hass, config_entry, aioclient_mock, metrics
+):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    number_id = entity_id(hass, config_entry, CPU_LIMIT, "number")
+    registry = er.async_get(hass)
+    registry.async_update_entity_options(number_id, "number", {"unit_of_measurement": "°F"})
+    await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(number_id)
+    assert state.attributes["unit_of_measurement"] == "°F"
+    assert float(state.state) == 149
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": number_id, "value": 140}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert config_entry.options[CPU_LIMIT] == 60
 
 
 async def test_failure_does_not_display_stale_temperatures(
