@@ -16,6 +16,8 @@ No SSH, credentials, MQTT broker, or separate add-on is required.
 
 ### HACS
 
+[![Open 8311 Monitor in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iclanton&repository=ha-8311-monitor&category=integration)
+
 1. In HACS, open the menu and select **Custom repositories**.
 2. Add `https://github.com/iclanton/ha-8311-monitor` with type **Integration**.
 3. Download **8311 Monitor** and restart Home Assistant.
@@ -27,7 +29,13 @@ Home Assistant `config/custom_components/` directory, then restart.
 
 ## Configuration
 
-Under **Settings > Devices & services > Add integration**, select **8311 Monitor**.
+After installing the integration and restarting Home Assistant, use this button
+to start setup in your Home Assistant instance:
+
+[![Add 8311 Monitor to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=monitor_8311)
+
+Alternatively, under **Settings > Devices & services > Add integration**, select
+**8311 Monitor**.
 Enter the ONT address, such as `https://192.168.11.1`. TLS verification is enabled
 by default; explicitly disable it for a trusted local device with a self-signed
 certificate. The integration does not install firmware, change PON provisioning,
