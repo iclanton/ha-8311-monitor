@@ -52,6 +52,51 @@ Notification templates use the translated `issues` title/description catalog
 without creating Repairs entries. Home Assistant's temperature and binary-sensor
 device classes supply localized units and standard connected/problem labels.
 
+## Brand artwork
+
+The editable source for the SFP+ module icon is
+[icon.svg](custom_components/monitor_8311/brand/icon.svg), also used by the README.
+Home Assistant and HACS require PNG brand assets, so
+[scripts/render_icon.py](scripts/render_icon.py) exports transparent 256px and
+512px PNGs from that SVG:
+
+```sh
+python -m pip install -e '.[artwork]'
+python scripts/render_icon.py
+```
+
+Commit the SVG source and both generated images under
+[brand/](custom_components/monitor_8311/brand/). They are used for both light
+and dark backgrounds and are covered by the project's MIT license.
+
+The test suite re-renders the SVG at both sizes and compares the PNG bytes
+against the checked-in exports. The renderer is pinned and system fonts are
+disabled for reproducibility. CI runs these tests through its existing `pytest`
+step. After editing the SVG, regenerate both PNGs before committing. To check
+only artwork:
+
+```sh
+pytest -q tests/test_artwork.py
+```
+
+### Git LFS and distribution
+
+Keep the small runtime brand PNGs in ordinary Git. HACS installs this integration
+from GitHub source archives, with a fallback to downloading individual files;
+it does not perform a Git LFS checkout. By default, GitHub source archives
+contain LFS pointer files instead of their contents.
+
+If large design assets need LFS later, prefer keeping them outside the runtime
+integration directory. LFS-tracked runtime files need additional distribution
+work: enable GitHub's
+[Include Git LFS objects in archives](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-git-lfs-objects-in-archives-of-your-repository)
+setting and verify archive contents, or publish a complete release ZIP built
+from an LFS-enabled checkout and configure HACS's
+[`zip_release` and `filename`](https://www.hacs.xyz/docs/publish/start/#hacsjson).
+Do not assume the source-archive setting also resolves individual-file
+downloads. Such a workflow also needs LFS-enabled CI checkout and verification
+that distributed assets contain actual PNG data, not pointer text.
+
 ## Consumer documentation
 
 Keep the [README](README.md) focused on installation, configuration, supported
@@ -80,8 +125,8 @@ Before submitting:
    that integration's directory. Keep [hacs.json](hacs.json) in the repository
    root and maintain the required
    [manifest fields](custom_components/monitor_8311/manifest.json).
-3. Add brand assets under `custom_components/monitor_8311/brand/`, including at
-   least `icon.png`, following the
+3. Keep the included brand assets under `custom_components/monitor_8311/brand/`
+   consistent with the
    [Home Assistant brand image requirements](https://developers.home-assistant.io/docs/creating_integration_file_structure/#brand-images---brand).
 4. Add and pass the [HACS Action](https://www.hacs.xyz/docs/publish/action/) and
    [Hassfest](https://github.com/home-assistant/actions/tree/master/hassfest)
@@ -95,6 +140,6 @@ Before submitting:
    based on `master`, and allow maintainer edits. Only the owner or a major
    contributor may submit.
 
-Brand assets and the two distribution-validation workflows are prerequisites
-still to complete before default-catalog submission. Publication, releases, and
-submission require GitHub access and are not performed by the local test suite.
+The two distribution-validation workflows are prerequisites still to complete
+before default-catalog submission. Publication, releases, and submission require
+GitHub access and are not performed by the local test suite.

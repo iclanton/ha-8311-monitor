@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Ian Clanton-Thuon. All rights reserved. -->
+<!-- SPDX-License-Identifier: MIT -->
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 256 256">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .st0, .st1, .st2, .st3, .st4, .st5, .st6 {
+        stroke-linejoin: round;
+      }
+
+      .st0, .st2 {
+        stroke: #e49754;
+      }
+
+      .st0, .st7, .st4, .st8, .st9 {
+        fill: none;
+      }
+
+      .st0, .st4 {
+        stroke-width: 4.44px;
+      }
+
+      .st0, .st4, .st8, .st9 {
+        stroke-linecap: round;
+      }
+
+      .st10 {
+        fill: #2bb580;
+        stroke: #142c2b;
+      }
+
+      .st10, .st7, .st8, .st9 {
+        stroke-miterlimit: 3.56;
+      }
+
+      .st10, .st9 {
+        stroke-width: 1.78px;
+      }
+
+      .st1 {
+        fill: #23333e;
+      }
+
+      .st1, .st8, .st5, .st6 {
+        stroke: #293743;
+      }
+
+      .st1, .st5 {
+        stroke-width: 3.56px;
+      }
+
+      .st2 {
+        fill: #364651;
+        stroke-width: 4.44px;
+      }
+
+      .st7 {
+        stroke-width: 2.22px;
+      }
+
+      .st7, .st9 {
+        stroke: #e1e7eb;
+      }
+
+      .st3 {
+        fill: #dbe3e7;
+        stroke: #596b78;
+      }
+
+      .st3, .st6 {
+        stroke-width: 1.33px;
+      }
+
+      .st4 {
+        stroke: #fff;
+      }
+
+      .st8 {
+        stroke-width: 5.33px;
+      }
+
+      .st11 {
+        fill: #142c2b;
+      }
+
+      .st5 {
+        fill: #b7c3ca;
+      }
+
+      .st6 {
+        fill: #596b78;
+      }
+    </style>
+  </defs>
+  <path class="st5" d="M8.89,81.78l28.44-22.22,208,84.44-28.44,22.22L8.89,81.78Z"/>
+  <path class="st2" d="M8.89,81.78v22.22l208,84.44v-22.22L8.89,81.78Z"/>
+  <path class="st7" d="M24.89,80.89l13.33-10.67,104.89,42.67"/>
+  <g>
+    <path class="st8" d="M159.15,166.22l-.04-23.11,28.45-22.22"/>
+    <path class="st9" d="M159.15,166.22l-.04-23.11,28.45-22.22"/>
+  </g>
+  <g>
+    <path class="st1" d="M216.89,166.22l28.44-22.22v22.22l-28.44,22.22V166.22Z"/>
+    <g>
+      <path class="st10" d="M221.33,168l19.56-15.11v11.55l-19.56,15.12V168Z"/>
+      <path class="st11" d="M226.67,167.11l8.89-7.11v5.33l-8.89,7.11V167.11Z"/>
+    </g>
+  </g>
+  <g>
+    <path class="st6" d="M165.33,140.44l4.45-3.55,51.55,21.33v7.11l-56-23.11V140.44ZM174.22,133.33l4.45-3.55,51.55,21.33v7.11l-56-23.11V133.33ZM183.11,126.22l4.45-3.55,51.55,21.33v7.11l-56-23.11V126.22Z"/>
+    <path class="st3" d="M165.33,133.33l4.45-3.55,51.55,21.33v7.11l-56-23.11V133.33ZM174.22,126.22l4.45-3.55,51.55,21.33v7.11l-56-23.11V126.22ZM183.11,119.11l4.45-3.55,51.55,21.33v7.11l-56-23.11V119.11Z"/>
+  </g>
+  <path class="st0" d="M211.56,178.67l.88,18.66,40-31.11v-16.89"/>
+  <path class="st4" d="M28.44,103.11l23.12,8.89,8.88-5.33,11.56,19.55,11.56-6.22,28.44,11.56"/>
+</svg>
