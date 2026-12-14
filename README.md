@@ -52,6 +52,8 @@ power, TX bias current, and PON state. Enable these on the device page if needed
 
 **Configure** changes polling, limits, and optional Home Assistant persistent
 notifications. Limits can also be edited using the device's number entities.
+Warning controls default to Celsius, independently of your system's temperature
+units. You can change an individual control's unit in its entity settings.
 
 | Setting                  | Default                                                |
 | ------------------------ | ------------------------------------------------------ |
