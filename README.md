@@ -7,6 +7,24 @@ A read-only Home Assistant custom integration for ONTs running
 including the WAS-110. All entities belong to one device, configurable from the UI.
 No SSH, credentials, MQTT broker, or separate add-on is required.
 
+## Choosing an 8311 integration
+
+Several community projects support 8311 firmware, with different connection
+methods and feature sets:
+
+| Integration | Connection | Focus |
+| --- | --- | --- |
+| **8311 Monitor** (this project) | Read-only HTTP(S), without credentials; firmware 2.8.2+ | Temperatures, configurable heat warnings, PON connectivity, and optional optical diagnostics. |
+| [8311 ONU Monitor](https://github.com/pentafive/8311-ha-bridge) | SSH; native HA integration or a separate MQTT bridge | Broader ONU diagnostics, including traffic, error counters, system load, and uptime. |
+| [8311 ONT](https://github.com/wolfson292/ha-8311) | Authenticated LuCI web interface | Detailed optical/link/error/traffic monitoring and an ONT restart control. |
+| [8311 XGS-PON ONU SSH Exporter](https://github.com/baudneo/8311_onu_integration) | SSH with key-based authentication | Optical and system diagnostics, SSH key management, and remote reboot controls. |
+
+Choose **8311 Monitor** if you want temperature-focused monitoring without
+granting shell access or storing ONT credentials. The other projects may be a
+better fit if you need additional counters or device-management controls. Each
+project documents its own installation and firmware requirements; HACS catalog
+availability varies. These are independent projects, not dependencies.
+
 ## Requirements
 
 - 8311 firmware **2.8.2 or newer**.
