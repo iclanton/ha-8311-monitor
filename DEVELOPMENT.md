@@ -128,10 +128,12 @@ Before submitting:
 3. Keep the included brand assets under `custom_components/monitor_8311/brand/`
    consistent with the
    [Home Assistant brand image requirements](https://developers.home-assistant.io/docs/creating_integration_file_structure/#brand-images---brand).
-4. Add and pass the [HACS Action](https://www.hacs.xyz/docs/publish/action/) and
+4. Pass the [HACS Action](https://www.hacs.xyz/docs/publish/action/) and
    [Hassfest](https://github.com/home-assistant/actions/tree/master/hassfest)
-   workflows. HACS validation must pass without ignored checks before submission.
-   The test workflow does not replace these distribution checks.
+   jobs in the [distribution workflow](.github/workflows/validate.yml).
+   HACS validation must pass without ignored checks before submission.
+   These run on PRs targeting `main` and pushes to `main`, independently of the
+   lint/test workflow. Both workflows must pass for the release revision.
 5. Update the integration manifest and Python project version together, then
    publish a full GitHub release after validation succeeds. A Git tag alone is
    not a release.
@@ -140,6 +142,5 @@ Before submitting:
    based on `master`, and allow maintainer edits. Only the owner or a major
    contributor may submit.
 
-The two distribution-validation workflows are prerequisites still to complete
-before default-catalog submission. Publication, releases, and submission require
-GitHub access and are not performed by the local test suite.
+Publication, releases, and submission require GitHub access and are not performed
+by the local test suite. Passing validation does not itself list the repository.
