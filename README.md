@@ -58,6 +58,8 @@ Enabled by default:
 Disabled by default to avoid unnecessary history: module voltage, RX/TX optical
 power, TX bias current, and PON state. Enable these on the device page if needed.
 
+<img src="docs/screenshots/device.png" alt="Home Assistant device sensors showing CPU and optics temperatures, warning status, PON connectivity, and configurable warning limits in Celsius" width="440">
+
 ## Temperature warnings
 
 **Configure** changes polling, limits, and optional Home Assistant persistent
@@ -91,6 +93,8 @@ cannot replace hardware thermal protection.
 View temperature trends in Home Assistant's **History** panel. Temperature
 history and long-term statistics are supported. The default 10-minute polling
 interval and 0.1-degree resolution help limit history growth.
+
+![CPU and optics temperature history in Celsius](docs/screenshots/temperature-history.png)
 
 The integration **does not change your history retention settings**. Warning
 indicators, settings, and enabled diagnostics can also be recorded. To keep
