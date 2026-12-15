@@ -43,6 +43,9 @@ storage helper, written only on state transitions and deleted when the entry is
 removed. Restore them before the first poll; never restore temperature readings
 or connectivity from this store. A fresh reading in the hysteresis band must not
 clear an active warning after a restart.
+Serialize poll/option evaluation through the warning-storage write, and use the
+latest fetched metrics rather than the coordinator's not-yet-published cache.
+An options change during a poll must not clear a newly raised warning.
 
 ## Internationalization
 

@@ -3,6 +3,7 @@
 
 """Tests for device entities, polling, warnings, and history-friendly defaults."""
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,6 +15,7 @@ from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.monitor_8311.const import (
     CONF_NOTIFICATIONS,
+    CONF_POLL_INTERVAL,
     CPU_LIMIT,
     DOMAIN,
     METRICS_PATH,
@@ -237,6 +239,54 @@ async def test_restored_warning_requires_fresh_data(hass, config_entry, aioclien
 
     assert config_entry.state == ConfigEntryState.SETUP_RETRY
     assert hass.states.get(warning_id).state == "unavailable"
+    with patch(
+        "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
+        return_value=metrics | {"cpu1_tempC": 64},
+    ):
+        await hass.config_entries.async_reload(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get(warning_id).state == "on"
+
+
+async def test_options_during_poll_save_do_not_clear_fresh_warning(
+    hass, config_entry, aioclient_mock, metrics
+):
+    coordinator = await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    warning_id = entity_id(hass, config_entry, CPU_LIMIT, "binary_sensor")
+    saving = asyncio.Event()
+    resume_save = asyncio.Event()
+    options_started = asyncio.Event()
+    save = coordinator._warning_store.async_save
+    update_options = coordinator.async_update_options
+
+    async def delayed_save(data):
+        if not saving.is_set():
+            saving.set()
+            await resume_save.wait()
+
+        await save(data)
+
+    async def observed_options_update():
+        options_started.set()
+        await update_options()
+
+    with (
+        patch.object(coordinator._warning_store, "async_save", side_effect=delayed_save),
+        patch.object(coordinator, "async_update_options", side_effect=observed_options_update),
+        patch.object(
+            coordinator.client, "async_get_metrics", return_value=metrics | {"cpu1_tempC": 65}
+        ),
+    ):
+        poll = hass.async_create_task(coordinator.async_refresh())
+        await saving.wait()
+        hass.config_entries.async_update_entry(config_entry, options={CONF_POLL_INTERVAL: 900})
+        await options_started.wait()
+        resume_save.set()
+        await poll
+        await hass.async_block_till_done()
+
+    assert hass.states.get(warning_id).state == "on"
     with patch(
         "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
         return_value=metrics | {"cpu1_tempC": 64},

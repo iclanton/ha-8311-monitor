@@ -3,6 +3,7 @@
 
 """Shared polling, hysteresis, and opt-in temperature notifications."""
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -35,6 +36,8 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         self, hass: HomeAssistant, entry: MonitorConfigEntry, client: MetricsClient
     ) -> None:
         self.client = client
+        self._warning_lock = asyncio.Lock()
+        self._latest_metrics: Metrics | None = None
         self.warnings = dict.fromkeys(TEMPERATURE_GROUPS, False)
         self._warning_store = Store[dict[str, bool]](
             hass, 1, f"{DOMAIN}.{entry.entry_id}.warnings", atomic_writes=True
@@ -130,12 +133,15 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         except (ClientError, TimeoutError, ValueError) as err:
             raise UpdateFailed(f"Unable to read valid ONT metrics: {err}") from err
 
-        await self.async_evaluate_warnings(metrics)
+        async with self._warning_lock:
+            self._latest_metrics = metrics
+            await self.async_evaluate_warnings(metrics)
         return metrics
 
     async def async_update_options(self) -> None:
         """Apply limits and notifications immediately without another ONT request."""
         self.update_interval = timedelta(seconds=self.options[CONF_POLL_INTERVAL])
-        if self.data is not None:
-            await self.async_evaluate_warnings(self.data)
-            self.async_update_listeners()
+        async with self._warning_lock:
+            if self._latest_metrics is not None:
+                await self.async_evaluate_warnings(self._latest_metrics)
+                self.async_update_listeners()
