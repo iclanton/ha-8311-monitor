@@ -133,7 +133,9 @@ Before submitting:
    jobs in the [distribution workflow](.github/workflows/validate.yml).
    HACS validation must pass without ignored checks before submission.
    These run on PRs targeting `main` and pushes to `main`, independently of the
-   lint/test workflow. Both workflows must pass for the release revision.
+   lint/test workflow. PR edits also run both validators, so a skipped job cannot
+   substitute for a passing validation check. Both workflows must pass for the
+   release revision.
 5. Update the integration manifest and Python project version together, then
    publish a full GitHub release after validation succeeds. A Git tag alone is
    not a release.
@@ -144,3 +146,11 @@ Before submitting:
 
 Publication, releases, and submission require GitHub access and are not performed
 by the local test suite. Passing validation does not itself list the repository.
+
+The distribution workflow pins checkout to a commit and runs the official HACS
+and Hassfest container images directly by digest. Their wrapper actions reference
+mutable images, so pinning only wrapper commits would not pin the executed
+validator code. Keep the image digests current through reviewed PRs; resolve new
+digests from the official registries and verify the image entrypoints before
+updating. HACS receives the same immutable GitHub revision checked by Hassfest,
+and checkout does not persist credentials in the mounted workspace.
