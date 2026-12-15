@@ -38,6 +38,15 @@ measurement statistics. Do not change global recorder configuration or retention
 Threshold changes evaluate the latest cached measurements without forcing an
 extra poll or making stale measurements available after a connection failure.
 
+Warning hysteresis latches are stored per config entry using Home Assistant's
+storage helper, written only on state transitions and deleted when the entry is
+removed. Restore them before the first poll; never restore temperature readings
+or connectivity from this store. A fresh reading in the hysteresis band must not
+clear an active warning after a restart.
+Serialize poll/option evaluation through the warning-storage write, and use the
+latest fetched metrics rather than the coordinator's not-yet-published cache.
+An options change during a poll must not clear a newly raised warning.
+
 ## Internationalization
 
 Entity names, enum states, setup/options forms, setup errors, and notification

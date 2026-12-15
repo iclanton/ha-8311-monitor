@@ -3,6 +3,7 @@
 
 """Shared polling, hysteresis, and opt-in temperature notifications."""
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -10,6 +11,7 @@ from aiohttp import ClientError
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -34,7 +36,12 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         self, hass: HomeAssistant, entry: MonitorConfigEntry, client: MetricsClient
     ) -> None:
         self.client = client
+        self._warning_lock = asyncio.Lock()
+        self._latest_metrics: Metrics | None = None
         self.warnings = dict.fromkeys(TEMPERATURE_GROUPS, False)
+        self._warning_store = Store[dict[str, bool]](
+            hass, 1, f"{DOMAIN}.{entry.entry_id}.warnings", atomic_writes=True
+        )
         self._notification_states: dict[str, bool] = {}
         super().__init__(
             hass,
@@ -58,10 +65,24 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         assert self.config_entry is not None
         return f"{DOMAIN}_{self.config_entry.entry_id}_{group}"
 
+    async def async_restore_warnings(self) -> None:
+        """Restore hysteresis latches, never temperatures or connectivity."""
+        if (stored := await self._warning_store.async_load()) is None:
+            return
+
+        if not isinstance(stored, dict) or any(
+            not isinstance(stored.get(group), bool) for group in TEMPERATURE_GROUPS
+        ):
+            _LOGGER.warning("Ignoring invalid stored temperature warning state")
+            return
+
+        self.warnings.update({group: stored[group] for group in TEMPERATURE_GROUPS})
+
     async def async_evaluate_warnings(self, metrics: Metrics) -> None:
-        """Raise at the limit and clear only after cooling by the hysteresis amount."""
+        """Raise at the limit and clear at or below the limit minus hysteresis."""
         assert self.config_entry is not None
         options = self.options
+        previous = self.warnings.copy()
         for group, keys in TEMPERATURE_GROUPS.items():
             readings = [metrics[key] for key in keys]
             if any(value is None for value in readings):
@@ -74,6 +95,12 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
             elif hottest <= limit - HYSTERESIS:
                 self.warnings[group] = False
 
+        if self.warnings != previous:
+            await self._warning_store.async_save(self.warnings.copy())
+
+        for group, keys in TEMPERATURE_GROUPS.items():
+            hottest = max(value for key in keys if (value := metrics[key]) is not None)
+            limit = options[group]
             notify = options[CONF_NOTIFICATIONS] and self.warnings[group]
             if self._notification_states.get(group) == notify:
                 continue
@@ -106,12 +133,15 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         except (ClientError, TimeoutError, ValueError) as err:
             raise UpdateFailed(f"Unable to read valid ONT metrics: {err}") from err
 
-        await self.async_evaluate_warnings(metrics)
+        async with self._warning_lock:
+            self._latest_metrics = metrics
+            await self.async_evaluate_warnings(metrics)
         return metrics
 
     async def async_update_options(self) -> None:
         """Apply limits and notifications immediately without another ONT request."""
         self.update_interval = timedelta(seconds=self.options[CONF_POLL_INTERVAL])
-        if self.data is not None:
-            await self.async_evaluate_warnings(self.data)
-            self.async_update_listeners()
+        async with self._warning_lock:
+            if self._latest_metrics is not None:
+                await self.async_evaluate_warnings(self._latest_metrics)
+                self.async_update_listeners()

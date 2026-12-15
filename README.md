@@ -68,7 +68,7 @@ use **Reconfigure** to update the connection without recreating the device.
 
 Enabled by default:
 
-- CPU 1, CPU 2, and optics temperatures, in Celsius, rounded to 0.1 degree.
+- CPU 1, CPU 2, and optics temperatures, rounded to 0.1°C.
 - PON link connectivity.
 - CPU and optics high-temperature problem indicators.
 - Editable CPU and optics warning-temperature settings.
@@ -88,18 +88,22 @@ units. You can change an individual control's unit in its entity settings.
 | Setting                  | Default                                                |
 | ------------------------ | ------------------------------------------------------ |
 | Poll interval            | 600 seconds (10 minutes), configurable from 30 to 3600 |
-| CPU warning, either CPU  | 65 C                                                   |
-| Optics warning           | 55 C                                                   |
-| Clear warning            | 3 C below the configured limit                         |
+| CPU warning, either CPU  | 65°C                                                   |
+| Optics warning           | 55°C                                                   |
+| Clear warning            | At or below the configured limit minus 3°C              |
 | Persistent notifications | Off; opt in per device                                 |
 
 These are conservative monitoring defaults, **not manufacturer-certified
 maximums or hardware temperature caps**. A temperature reaching its limit raises
-a warning. It clears after cooling by 3 C. A persistent notification is generated
+a warning. It clears only when a fresh reading is at or below **the configured
+warning limit minus 3°C**, not after a 3°C drop from the peak temperature.
+For example, a 65°C CPU warning limit clears at 62°C or lower, and both CPUs
+must meet that recovery limit. A persistent notification is generated
 once per warning episode and dismissed on recovery or when notifications are
 disabled. A connection failure makes monitoring entities unavailable and does
 not falsely clear a pending heat warning. Number settings remain editable offline.
-Limits persist across restarts.
+Limits and active warnings persist across restarts. The same threshold-relative
+recovery limit applies after a restart.
 
 Notifications use Home Assistant's configured language. They are local persistent
 notifications, not phone push messages. The integration does not change fan speed
