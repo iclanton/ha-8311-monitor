@@ -1,6 +1,6 @@
 [project]
 name = "ha-8311-monitor"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read-only Home Assistant monitoring for ONTs running 8311 firmware"
 requires-python = ">=3.14"
 license = "MIT"
