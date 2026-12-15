@@ -81,7 +81,8 @@ a warning. It clears after cooling by 3 C. A persistent notification is generate
 once per warning episode and dismissed on recovery or when notifications are
 disabled. A connection failure makes monitoring entities unavailable and does
 not falsely clear a pending heat warning. Number settings remain editable offline.
-Limits persist across restarts.
+Limits and active warnings persist across restarts. An active warning stays
+active until a fresh reading confirms the temperature has cooled by 3 C.
 
 Notifications use Home Assistant's configured language. They are local persistent
 notifications, not phone push messages. The integration does not change fan speed

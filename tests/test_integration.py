@@ -166,6 +166,107 @@ async def test_edit_limit_persists_without_extra_poll(hass, config_entry, aiocli
     assert float(hass.states.get(number_id).state) == 50
 
 
+@pytest.mark.parametrize(
+    ("group", "metric", "limit"),
+    [(CPU_LIMIT, "cpu2_tempC", 65), (OPTICS_LIMIT, "optic_tempC", 55)],
+)
+async def test_active_warning_survives_reload_until_cooled(
+    hass, config_entry, aioclient_mock, metrics, group, metric, limit
+):
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(config_entry, options={CONF_NOTIFICATIONS: True})
+    coordinator = await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    warning_id = entity_id(hass, config_entry, group, "binary_sensor")
+
+    with patch.object(
+        coordinator.client, "async_get_metrics", return_value=metrics | {metric: limit}
+    ):
+        await coordinator.async_refresh()
+
+    assert hass.states.get(warning_id).state == "on"
+    await hass.config_entries.async_unload(config_entry.entry_id)
+
+    with (
+        patch(
+            "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
+            return_value=metrics | {metric: limit - 1},
+        ),
+        patch(
+            "custom_components.monitor_8311.coordinator.persistent_notification.async_create"
+        ) as create,
+    ):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert config_entry.runtime_data is not coordinator
+    assert hass.states.get(warning_id).state == "on"
+    create.assert_called_once()
+
+    coordinator = config_entry.runtime_data
+    with patch.object(
+        coordinator.client, "async_get_metrics", return_value=metrics | {metric: limit - 3}
+    ):
+        await coordinator.async_refresh()
+
+    assert hass.states.get(warning_id).state == "off"
+    with patch(
+        "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
+        return_value=metrics | {metric: limit - 1},
+    ):
+        await hass.config_entries.async_reload(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get(warning_id).state == "off"
+
+
+async def test_restored_warning_requires_fresh_data(hass, config_entry, aioclient_mock, metrics):
+    coordinator = await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    warning_id = entity_id(hass, config_entry, CPU_LIMIT, "binary_sensor")
+    with patch.object(
+        coordinator.client, "async_get_metrics", return_value=metrics | {"cpu1_tempC": 65}
+    ):
+        await coordinator.async_refresh()
+
+    await hass.config_entries.async_unload(config_entry.entry_id)
+    with patch(
+        "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
+        side_effect=ClientConnectionError("offline"),
+    ):
+        assert not await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert config_entry.state == ConfigEntryState.SETUP_RETRY
+    assert hass.states.get(warning_id).state == "unavailable"
+    with patch(
+        "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
+        return_value=metrics | {"cpu1_tempC": 64},
+    ):
+        await hass.config_entries.async_reload(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get(warning_id).state == "on"
+
+
+async def test_removed_device_does_not_restore_warning(hass, config_entry, aioclient_mock, metrics):
+    from custom_components.monitor_8311 import async_remove_entry
+    from custom_components.monitor_8311.api import MetricsClient
+    from custom_components.monitor_8311.coordinator import MonitorCoordinator
+
+    coordinator = await setup_monitor(hass, config_entry, aioclient_mock, metrics)
+    with patch.object(
+        coordinator.client, "async_get_metrics", return_value=metrics | {"cpu1_tempC": 65}
+    ):
+        await coordinator.async_refresh()
+
+    await async_remove_entry(hass, config_entry)
+    replacement = MonitorCoordinator(
+        hass, config_entry, MetricsClient(coordinator.client.session, BASE_URL, False)
+    )
+    await replacement.async_restore_warnings()
+    await replacement.async_evaluate_warnings(metrics | {"cpu1_tempC": 64})
+    assert not replacement.warnings[CPU_LIMIT]
+
+
 @pytest.mark.parametrize("existing_entities", [False, True])
 async def test_warning_limits_default_to_celsius_with_fahrenheit_system(
     hass, config_entry, aioclient_mock, metrics, existing_entities
