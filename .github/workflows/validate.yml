@@ -1,0 +1,41 @@
+name: Validate distribution
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate with HACS
+        env:
+          REPOSITORY_REF: ${{ github.sha }}
+          INPUT_CATEGORY: integration
+          INPUT_REPOSITORY: ${{ github.repository }}
+          INPUT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker run --rm \
+            --env REPOSITORY_REF \
+            --env INPUT_CATEGORY \
+            --env INPUT_REPOSITORY \
+            --env INPUT_GITHUB_TOKEN \
+            ghcr.io/hacs/action@sha256:cd00fe11ceb74bd469c8511c32d37020c6bb42542d42d37a75be0878c28912a1
+  hassfest:
+    name: Hassfest validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate with Hassfest
+        run: |
+          docker run --rm \
+            --mount "type=bind,source=${GITHUB_WORKSPACE},target=/github/workspace,readonly" \
+            ghcr.io/home-assistant/hassfest@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5
