@@ -153,4 +153,7 @@ mutable images, so pinning only wrapper commits would not pin the executed
 validator code. Keep the image digests current through reviewed PRs; resolve new
 digests from the official registries and verify the image entrypoints before
 updating. HACS receives the same immutable GitHub revision checked by Hassfest,
-and checkout does not persist credentials in the mounted workspace.
+with no host mounts and only the repository token, category, repository, and
+revision passed into its container. Hassfest receives only a read-only workspace
+mount, and checkout does not persist credentials there. Neither validator receives
+the runner's Docker socket or Actions runtime environment.
