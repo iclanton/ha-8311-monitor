@@ -79,7 +79,7 @@ class MonitorCoordinator(DataUpdateCoordinator[Metrics]):
         self.warnings.update({group: stored[group] for group in TEMPERATURE_GROUPS})
 
     async def async_evaluate_warnings(self, metrics: Metrics) -> None:
-        """Raise at the limit and clear only after cooling by the hysteresis amount."""
+        """Raise at the limit and clear at or below the limit minus hysteresis."""
         assert self.config_entry is not None
         options = self.options
         previous = self.warnings.copy()

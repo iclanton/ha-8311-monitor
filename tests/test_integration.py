@@ -172,8 +172,9 @@ async def test_edit_limit_persists_without_extra_poll(hass, config_entry, aiocli
     ("group", "metric", "limit"),
     [(CPU_LIMIT, "cpu2_tempC", 65), (OPTICS_LIMIT, "optic_tempC", 55)],
 )
+@pytest.mark.parametrize("peak", [None, 500])
 async def test_active_warning_survives_reload_until_cooled(
-    hass, config_entry, aioclient_mock, metrics, group, metric, limit
+    hass, config_entry, aioclient_mock, metrics, group, metric, limit, peak
 ):
     config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(config_entry, options={CONF_NOTIFICATIONS: True})
@@ -181,7 +182,9 @@ async def test_active_warning_survives_reload_until_cooled(
     warning_id = entity_id(hass, config_entry, group, "binary_sensor")
 
     with patch.object(
-        coordinator.client, "async_get_metrics", return_value=metrics | {metric: limit}
+        coordinator.client,
+        "async_get_metrics",
+        return_value=metrics | {metric: peak if peak is not None else limit},
     ):
         await coordinator.async_refresh()
 
@@ -191,7 +194,7 @@ async def test_active_warning_survives_reload_until_cooled(
     with (
         patch(
             "custom_components.monitor_8311.api.MetricsClient.async_get_metrics",
-            return_value=metrics | {metric: limit - 1},
+            return_value=metrics | {metric: peak - 4 if peak is not None else limit - 1},
         ),
         patch(
             "custom_components.monitor_8311.coordinator.persistent_notification.async_create"
@@ -205,6 +208,12 @@ async def test_active_warning_survives_reload_until_cooled(
     create.assert_called_once()
 
     coordinator = config_entry.runtime_data
+    with patch.object(
+        coordinator.client, "async_get_metrics", return_value=metrics | {metric: limit - 1}
+    ):
+        await coordinator.async_refresh()
+
+    assert hass.states.get(warning_id).state == "on"
     with patch.object(
         coordinator.client, "async_get_metrics", return_value=metrics | {metric: limit - 3}
     ):
