@@ -6,10 +6,10 @@
   until fresh readings are at or below the configured warning limit minus 3°C.
 - Default CPU and optics warning controls to Celsius even when Home Assistant
   uses Fahrenheit, while preserving explicit per-entity unit preferences.
-- Add the SFP+ module icon and one-click Home Assistant/HACS setup links.
+- Add the SFP+ module icon and one-click Home Assistant/Marketplace setup links.
 - Add device and temperature-history screenshots and an overview of alternative
   8311 integrations.
-- Validate distribution with HACS and Hassfest alongside Python checks, using
+- Validate Marketplace distribution and Hassfest alongside Python checks, using
   digest-pinned validator images with limited container access.
 
 Existing device configuration, entity IDs, and recorder settings are preserved.
