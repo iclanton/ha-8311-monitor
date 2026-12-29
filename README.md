@@ -22,40 +22,65 @@ methods and feature sets:
 Choose **8311 Monitor** if you want temperature-focused monitoring without
 granting shell access or storing ONT credentials. The other projects may be a
 better fit if you need additional counters or device-management controls. Each
-project documents its own installation and firmware requirements; HACS catalog
-availability varies. These are independent projects, not dependencies.
+project documents its own installation and firmware requirements; Marketplace
+catalog availability varies. These are independent projects, not dependencies.
 
 ## Requirements
 
 - 8311 firmware **2.8.2 or newer**.
-- Home Assistant 2026.10.4 or newer with network access to the ONT's management address.
+- Home Assistant 2026.10.4 or newer with network access to the ONT's management
+  address. The Marketplace is built in starting with Home Assistant 2026.11;
+  use the manual installation steps below on 2026.10.
 - A trusted management network. The firmware metrics endpoint is unauthenticated;
   do not expose it to the internet.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### HACS
+### Marketplace (recommended)
 
-[![Open 8311 Monitor in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=iclanton&repository=ha-8311-monitor&category=integration)
+[![Open 8311 Monitor in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=iclanton&repository=ha-8311-monitor&category=integration)
 
-1. In HACS, open the menu and select **Custom repositories**.
-2. Add `https://github.com/iclanton/ha-8311-monitor` with type **Integration**.
-3. Download **8311 Monitor** and restart Home Assistant.
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/) is
+included with Home Assistant 2026.11 and later. You must be an administrator to
+install community content.
 
-### Manual
+1. Open the badge above and choose your Home Assistant instance, or go to
+   **Settings > Marketplace > Add from link** and enter
+   `https://github.com/iclanton/ha-8311-monitor`.
+2. Select **Add**. If Marketplace asks for a content type, select **Integration**.
+   When the repository is not in the default catalog, Marketplace asks you to
+   connect GitHub before it adds the custom repository.
+3. Open the repository in Marketplace and select **Install**. Review the version
+   and community-content warning, then confirm the installation.
+
+Marketplace loads this config-flow integration immediately on a first install,
+so a restart is normally not required. Updates appear under **Settings >
+Updates**; use the repair Marketplace creates when an integration update needs a
+restart.
+
+If you already installed the integration through HACS before Home Assistant
+2026.11, do not remove and reinstall it. Marketplace automatically migrates the
+installed repository, update entities, and custom repository during the first
+start after the upgrade.
+
+### Manual installation
 
 Copy [custom_components/monitor_8311](custom_components/monitor_8311) into your
-Home Assistant `config/custom_components/` directory, then restart.
+Home Assistant `config/custom_components/` directory, then restart Home
+Assistant before adding the integration.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
-After installing the integration and restarting Home Assistant, use this button
-to start setup in your Home Assistant instance:
+After a Marketplace install, the setup page opens automatically. If you close
+it, or if you installed manually and restarted Home Assistant, use this button
+to start setup:
 
 [![Add 8311 Monitor to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=monitor_8311)
 
-Alternatively, under **Settings > Devices & services > Add integration**, select
-**8311 Monitor**.
+Alternatively, go to **Settings > Devices & services > Add integration** and
+select **8311 Monitor**.
 Enter the ONT address, such as `https://192.168.11.1`. TLS verification is enabled
 by default; explicitly disable it for a trusted local device with a self-signed
 certificate. The integration does not install firmware, change PON provisioning,

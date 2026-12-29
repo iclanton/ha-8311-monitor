@@ -50,13 +50,18 @@ An options change during a poll must not clear a newly raised warning.
 ## Internationalization
 
 Entity names, enum states, setup/options forms, setup errors, and notification
-templates use Home Assistant translation resources. English is included as the
-fallback. Add translations under
-[translations/](custom_components/monitor_8311/translations/) using the structure
-of [strings.json](custom_components/monitor_8311/strings.json).
+templates use Home Assistant translation resources. Custom integrations ship
+complete runtime catalogs under
+[translations/](custom_components/monitor_8311/translations/); Home Assistant
+does not read [strings.json](custom_components/monitor_8311/strings.json) at
+runtime. Keep `translations/en.json` complete because English is the fallback for
+every other language. Other translation files use BCP 47 language codes and the
+same structure.
 
 Keep machine enum values and placeholder names unchanged. Update the English
-catalog alongside the source strings; the tests check their consistency.
+runtime catalog and its checked-in `strings.json` mirror together; the tests
+check their consistency. The mirror supports this repository's validation, but
+`translations/en.json` is the file Home Assistant loads.
 Notification templates use the translated `issues` title/description catalog
 without creating Repairs entries. Home Assistant's temperature and binary-sensor
 device classes supply localized units and standard connected/problem labels.
@@ -65,7 +70,9 @@ device classes supply localized units and standard connected/problem labels.
 
 The editable source for the SFP+ module icon is
 [icon.svg](custom_components/monitor_8311/brand/icon.svg), also used by the README.
-Home Assistant and HACS require PNG brand assets, so
+Home Assistant and Marketplace use PNG
+[brand assets](https://contributors.home-assistant.io/core/integrations/brands/#brand-images-for-custom-integrations),
+so
 [scripts/render_icon.py](scripts/render_icon.py) exports transparent 256px and
 512px PNGs from that SVG:
 
@@ -90,18 +97,19 @@ pytest -q tests/test_artwork.py
 
 ### Git LFS and distribution
 
-Keep the small runtime brand PNGs in ordinary Git. HACS installs this integration
-from GitHub source archives, with a fallback to downloading individual files;
-it does not perform a Git LFS checkout. By default, GitHub source archives
-contain LFS pointer files instead of their contents.
+Keep the small runtime brand PNGs in ordinary Git. Marketplace catalog versions
+install from a GitHub release asset or source archive; custom repositories and
+non-default versions use the GitHub API. None of these paths performs a Git LFS
+checkout. By default, generated source archives can contain LFS pointer files
+instead of their contents.
 
 If large design assets need LFS later, prefer keeping them outside the runtime
 integration directory. LFS-tracked runtime files need additional distribution
 work: enable GitHub's
 [Include Git LFS objects in archives](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/managing-git-lfs-objects-in-archives-of-your-repository)
 setting and verify archive contents, or publish a complete release ZIP built
-from an LFS-enabled checkout and configure HACS's
-[`zip_release` and `filename`](https://www.hacs.xyz/docs/publish/start/#hacsjson).
+from an LFS-enabled checkout and configure Marketplace's
+[`zip_release` and `filename`](https://contributors.home-assistant.io/marketplace/guides/releases/#ship-a-zip-file).
 Do not assume the source-archive setting also resolves individual-file
 downloads. Such a workflow also needs LFS-enabled CI checkout and verification
 that distributed assets contain actual PNG data, not pointer text.
@@ -112,57 +120,91 @@ Keep the [README](README.md) focused on installation, configuration, supported
 features, and day-to-day use. Put architecture, testing, translation contribution,
 release preparation, and maintainer instructions in this guide.
 
-## HACS distribution and releases
+Wrap GitHub-only installation guidance in
+`<!-- ha-marketplace:exclude-start -->` and
+`<!-- ha-marketplace:exclude-end -->` comments. Home Assistant 2026.12 and
+later removes marked sections from the Marketplace's rendered README because
+the repository page already has an **Install** button. GitHub still renders the
+installation guidance for repository visitors.
 
-HACS custom repositories and default-catalog inclusion are separate:
+## Marketplace distribution and releases
+
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/) is built
+into Home Assistant starting with 2026.11. It grew out of HACS, so several
+required publishing interfaces retain their old names:
+
+- [hacs.json](hacs.json) is the Marketplace repository manifest. Marketplace
+  reads it for every version it installs.
+- The Marketplace validation action is still published as
+  [hacs/action](https://github.com/hacs/action).
+- The shared Marketplace catalog is still maintained in
+  [hacs/default](https://github.com/hacs/default).
+
+Do not describe those compatibility names as a separate installer. Marketplace
+custom repositories and default-catalog inclusion are separate:
 
 - A public GitHub repository meeting the
-  [general](https://www.hacs.xyz/docs/publish/start/) and
-  [integration requirements](https://www.hacs.xyz/docs/publish/integration/) can
-  be installed by adding its URL as a custom **Integration** repository.
-- To appear in the default catalog without users adding a repository URL, submit
-  it to [hacs/default](https://github.com/hacs/default) and obtain approval.
-  See the [submission requirements](https://www.hacs.xyz/docs/publish/include/).
-  Local HACS metadata alone does not provide default-catalog inclusion.
+  [repository structure](https://contributors.home-assistant.io/marketplace/reference/repository-structure/#integrations)
+  and
+  [custom-integration requirements](https://contributors.home-assistant.io/marketplace/guides/integrations/)
+  can be installed under **Settings > Marketplace > Add from link** as a custom
+  repository. Only administrators can add one, and a GitHub connection is
+  required to read and update it.
+- To appear in the default catalog without users adding a repository URL,
+  submit it to `hacs/default` and obtain approval. See the
+  [catalog submission guide](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+  Local Marketplace metadata alone does not provide catalog inclusion.
 
 Before submitting:
 
 1. Publish the repository publicly with a description, relevant topics, and
    issues enabled. Verify the repository URLs in the integration manifest and
    README match the published location.
-2. Keep one integration under `custom_components/` and its runtime files inside
-   that integration's directory. Keep [hacs.json](hacs.json) in the repository
-   root and maintain the required
-   [manifest fields](custom_components/monitor_8311/manifest.json).
+2. Keep one integration under `custom_components/` and all of its runtime files
+   inside that integration's directory. Keep [hacs.json](hacs.json) in the
+   repository root and maintain the required
+   [manifest fields](custom_components/monitor_8311/manifest.json). Add valid
+   manifest `categories` and `connectivity` values when they apply so users can
+   filter the Marketplace catalog by purpose and connection type.
 3. Keep the included brand assets under `custom_components/monitor_8311/brand/`
-   consistent with the
-   [Home Assistant brand image requirements](https://developers.home-assistant.io/docs/creating_integration_file_structure/#brand-images---brand).
-4. Pass the [HACS Action](https://www.hacs.xyz/docs/publish/action/) and
+   consistent with Home Assistant's
+   [custom-integration brand requirements](https://contributors.home-assistant.io/core/integrations/brands/#brand-images-for-custom-integrations).
+4. Pass the
+   [Marketplace validation action](https://contributors.home-assistant.io/marketplace/reference/validation/)
+   and
    [Hassfest](https://github.com/home-assistant/actions/tree/master/hassfest)
    jobs in the [distribution workflow](.github/workflows/validate.yml).
-   HACS validation must pass without ignored checks before submission.
-   These run on PRs targeting `main` and pushes to `main`, independently of the
-   lint/test workflow. PR edits also run both validators, so a skipped job cannot
-   substitute for a passing validation check. Both workflows must pass for the
-   release revision.
+   Marketplace validation must pass without ignored checks before submission.
+   These jobs run on PRs targeting `main` and pushes to `main`, independently of
+   the lint/test workflow. PR edits also run both validators, so a skipped job
+   cannot substitute for a passing validation check. Both workflows must pass
+   for the release revision.
 5. Update the integration manifest and Python project version together, then
-   publish a full GitHub release after validation succeeds. A Git tag alone is
-   not a release.
+   publish a full GitHub release after validation succeeds. The release tag and
+   manifest version must match, and the release body should explain user-visible
+   changes and any required action. A Git tag alone is not a release. Set
+   [`homeassistant`](https://contributors.home-assistant.io/marketplace/reference/hacs-json/#keys)
+   only when that release actually needs a newer Home Assistant version.
 6. Submit a pull request adding the repository to the alphabetically sorted
    `integration` list in `hacs/default`. Follow its template, use a feature branch
    based on `master`, and allow maintainer edits. Only the owner or a major
    contributor may submit.
 
-Publication, releases, and submission require GitHub access and are not performed
-by the local test suite. Passing validation does not itself list the repository.
+Publication, releases, and submission require GitHub access and are not
+performed by the local test suite. Passing validation does not itself list the
+repository. After publication, the catalog and Marketplace each refresh on
+their own schedules, so a release can take several hours to appear under
+**Settings > Updates**.
 
-The distribution workflow pins checkout to a commit and runs the official HACS
-and Hassfest container images directly by digest. Their wrapper actions reference
-mutable images, so pinning only wrapper commits would not pin the executed
-validator code. Keep the image digests current through reviewed PRs; resolve new
-digests from the official registries and verify the image entrypoints before
-updating. HACS receives the same immutable GitHub revision checked by Hassfest,
-with no host mounts and only the repository token, category, repository, and
-revision passed into its container. Hassfest receives only a read-only workspace
-mount, and checkout does not persist credentials there. Neither validator receives
-the runner's Docker socket or Actions runtime environment.
+The distribution workflow pins checkout to a commit and runs the official
+Marketplace validation and Hassfest container images directly by digest. Their
+wrapper actions reference mutable images, so pinning only wrapper commits would
+not pin the executed validator code. Keep the image digests current through
+reviewed PRs; resolve new digests from the official registries and verify the
+image entrypoints before updating. The Marketplace validation container retains
+its upstream `hacs/action` name and receives the same immutable GitHub revision
+checked by Hassfest, with no host mounts and only the repository token, category,
+repository, and revision passed into its container. Hassfest receives only a
+read-only workspace mount, and checkout does not persist credentials there.
+Neither validator receives the runner's Docker socket or Actions runtime
+environment.
